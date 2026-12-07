@@ -1,7 +1,7 @@
 /* ts-embed.js: put this file in the ROOT of the marcitech.is-a.dev base repo, then load it from each site (one line, or from a shared file):
      <script src="/ts-embed.js"></script>
    It does nothing unless the page is opened inside Trendslope. Inside Trendslope it
-   1) says hello, so Trendslope knows this site can cooperate,
+   1) says hello (with the page it is on), so Trendslope knows this site can cooperate and can keep its address on that page,
    2) leaves room at the top of the page for Trendslope's banner (Trendslope sends how much), and
    3) reports how far the page has scrolled, so the banner can slide away with it, and
    4) scrolls the page back to the top when Trendslope's Top button is tapped.
@@ -13,14 +13,15 @@ let po='';try{po=(location.ancestorOrigins&&location.ancestorOrigins[0])||new UR
 if(!ALLOWED.includes(po))return;
 const de=document.documentElement,post=m=>{try{parent.postMessage(Object.assign({tsEmbed:1},m),po)}catch{}};
 de.classList.add('ts-embedded');
-post({type:'hello'});
+const hi=()=>post({type:'hello',path:location.pathname});   // the path lets Trendslope keep its address on the page this site is showing, so a refresh stays on it (e.g. #/sports/nhl.html)
+hi();
 
 // scroll position -> Trendslope. Read every frame while the page is moving (iOS can delay scroll events), send only when it changed.
 let lastY=-1,run=0,still=0;
 const y=()=>Math.max(0,Math.round(window.scrollY||de.scrollTop||(document.body&&document.body.scrollTop)||0));
 const loop=()=>{const v=y();if(v!==lastY){lastY=v;still=0;post({type:'scroll',y:v})}else if(++still>12){run=0;return}requestAnimationFrame(loop)};
 addEventListener('scroll',()=>{if(!run){run=1;still=0;requestAnimationFrame(loop)}},{passive:true});
-addEventListener('pageshow',()=>{lastY=-1;post({type:'hello'})});
+addEventListener('pageshow',()=>{lastY=-1;hi()});
 
 // room for Trendslope's banner, which sits over the top of the frame
 addEventListener('message',e=>{
