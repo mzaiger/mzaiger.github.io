@@ -2,14 +2,17 @@
 <meta charset="utf-8">
 <title>Trendslope storage bridge</title>
 <!-- Lives on marcitech.is-a.dev (old Trendslope repo, keep it there permanently).
-     Lets https://www.trendslope.com read/write the favorites keys in marcitech.is-a.dev's localStorage
+     Lets https://www.trendslope.com read/write the favorites and saved-settings keys in marcitech.is-a.dev's localStorage
      (same partition as the child sites opened inside Trendslope's viewer). -->
 <script>
 (()=>{
 const ORIGINS=['https://www.trendslope.com','https://trendslope.com'];
 const KEYS=['shows_favs','movies_favs','music_favs','stocks_favs','futures_favs','software_favs2','ba_favs','trending_favorites','slickdeals_favorites',
  'singleManSavedWeeks','singleManCurrentWeek','singleManFormData','singleManPickRequest','singleManPickResult'];
-const ok=k=>typeof k==='string'&&(KEYS.includes(k)||k.startsWith('fb_'));
+// Each site's own settings (time frame, tab, sort, layout...) are named <site>_<setting>. Safari keeps this frame's storage only for the session, so these
+// pass through too: Trendslope keeps a copy of everything that passes here (ts_bk) and puts it back, so a site comes up on the time frame you picked.
+const PREF=/^(?:movies|shows|music|software|ba|stocks|futures|trending)_(?:tab|source|kind|months|win|hours|layout|sort|favonly|streamonly|boxonly)$/;
+const ok=k=>typeof k==='string'&&(KEYS.includes(k)||k.startsWith('fb_')||PREF.test(k));
 let peer=null;
 const all=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(ok(k))o[k]=localStorage.getItem(k)}}catch{}return o};
 const put=(k,v)=>{if(!ok(k)||(v!=null&&typeof v!=='string'))return false;try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v);return true}catch{return false}};
